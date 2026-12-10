@@ -15,6 +15,7 @@ RUN apt-get update && \
         git \
         gnupg \
         lcov \
+        libzstd-dev \
         mold \
         nano \
         openssh-client \
@@ -37,6 +38,7 @@ RUN apt-get update && \
         clang-format-20 \
         clang-tidy-20 \
         lld-20 \
+        llvm-20-tools \
         python3.11 \
         python3.11-dev && \
     rm -rf /var/lib/apt/lists/*
@@ -56,6 +58,7 @@ RUN update-alternatives --install /usr/bin/clang clang /usr/bin/clang-20 100 && 
     update-alternatives --install /usr/bin/ld.lld ld.lld /usr/bin/ld.lld-20 100 && \
     update-alternatives --install /usr/bin/clang-format clang-format /usr/bin/clang-format-20 100 && \
     update-alternatives --install /usr/bin/clang-tidy clang-tidy /usr/bin/clang-tidy-20 100 && \
+    update-alternatives --install /usr/bin/FileCheck FileCheck /usr/bin/FileCheck-20 1 && \
     update-alternatives --install /usr/bin/python3 python3 /usr/bin/python3.11 1
 
 RUN wget -LO /tmp/get-pip.py https://bootstrap.pypa.io/get-pip.py && \
@@ -70,16 +73,15 @@ RUN wget -LO cann.run "${CANN_TOOLKIT_URL}" && \
 
 RUN --mount=type=bind,target=/tmp/requirements.txt,source=requirements.txt \
     python3 -m pip install --no-cache-dir -r /tmp/requirements.txt && \
-    python3 -m pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu && \
-    python3 -m pip download -d "$(python3 -m pip cache dir)" --only-binary=:all: ml-dtypes
+    python3 -m pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
 
 ARG LLVM_ARCHIVE_URL
 ENV LLVM_INSTALL_PREFIX="/opt/llvm"
 RUN mkdir ${LLVM_INSTALL_PREFIX} && \
     cd ${LLVM_INSTALL_PREFIX} && \
-    wget -LO llvm.tar.gz "${LLVM_ARCHIVE_URL}" && \
-    tar xf llvm.tar.gz --strip-components=1 && \
-    rm llvm.tar.gz
+    wget -LO llvm.tar.xz "${LLVM_ARCHIVE_URL}" && \
+    tar xf llvm.tar.xz --strip-components=1 && \
+    rm llvm.tar.xz
 
 ENV PRE_COMMIT_HOME="/opt/pre-commit-cache"
 RUN --mount=type=bind,target=/tmp/.pre-commit-config.yaml,source=.pre-commit-config.yaml \
